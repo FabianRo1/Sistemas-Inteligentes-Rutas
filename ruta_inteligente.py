@@ -1,70 +1,6 @@
 import heapq
 
-# 1. BASE DE CONOCIMIENTO (Conexiones reales y costos/minutos)
-grafo = {
-    'A': {'B': 9, 'C': 5},
-    'B': {'A': 9, 'D': 2},
-    'C': {'A': 5, 'D': 4},
-    'D': {'B': 2, 'C': 4, 'F': 3, 'E': 6},
-    'E': {'D': 6, 'F': 1},
-    'F': {'D': 3, 'E': 1}
-}
-
-# 2. HEURÍSTICA (Estimación de qué tan cerca está cada estación del destino 'B')
-# Esto es lo que Jeison explica como 'h' en el minuto [00:01:05]
-heuristica = {'A': 10, 'B': 0, 'C': 7, 'D': 2, 'E': 8, 'F': 5}
-
-# 3. REGLA LÓGICA: Estaciones en mantenimiento o cerradas
-estaciones_cerradas = ['E'] # Si pones 'E', el sistema la esquivará
-
-def algoritmo_a_estrella(inicio, destino):
-    prioridad = [(0 + heuristica[inicio], 0, inicio, [])]
-    visitados = set()
-
-    while prioridad:
-        (f, g, actual, camino) = heapq.heappop(prioridad)
-
-        if actual in visitados:
-            continue
-        
-        # REGLA: Si la estación está cerrada, saltarla (Minuto [00:01:48] del video)
-        if actual in estaciones_cerradas:
-            print(f"--- Regla activada: Saltando {actual} por mantenimiento ---")
-            continue
-
-        camino = camino + [actual]
-
-        if actual == destino:
-            return camino, g
-
-        visitados.add(actual)
-
-        for vecino, costo_tramo in grafo.get(actual, {}).items():
-            if vecino not in visitados:
-                nuevo_g = g + costo_tramo
-                nuevo_f = nuevo_g + heuristica[vecino]
-                heapq.heappush(prioridad, (nuevo_f, nuevo_g, vecino, camino))
-
-    return None, 0
-
-# --- INTERFAZ PARA TU VIDEO ---
-print("SISTEMA INTELIGENTE DE RUTAS")
-print(f"Estaciones disponibles: {list(grafo.keys())}")
-print(f"Regla activa: Evitar estaciones {estaciones_cerradas}")
-
-punto_inicio = input("Ingrese estación inicial: ").upper()
-punto_destino = input("Ingrese estación de destino: ").upper()
-
-ruta_final, costo_total = algoritmo_a_estrella(punto_inicio, punto_destino)
-
-if ruta_final:
-    print(f"\nRuta óptima: {' -> '.join(ruta_final)}")
-    print(f"Costo total (G): {costo_total} minutos")
-else:
-    print("No se encontró una ruta disponible.")
-    import heapq
-
-# Mapa de estaciones y tiempos (Grafo)
+# 1. BASE DE CONOCIMIENTO (Mapa de estaciones)
 conexiones = {
     'A': {'B': 9, 'C': 5},
     'B': {'A': 9, 'D': 2},
@@ -74,14 +10,14 @@ conexiones = {
     'F': {'D': 3, 'E': 1}
 }
 
-# Valores de la heuristica hacia el destino B
+# 2. HEURÍSTICA (Estimación al destino B)
 h = {'A': 10, 'B': 0, 'C': 7, 'D': 2, 'E': 8, 'F': 5}
 
-# Estaciones que no se pueden usar (Regla de negocio)
+# 3. REGLA LÓGICA: Estaciones cerradas
 bloqueadas = ['E'] 
 
 def buscar_camino(start, end):
-    # (prioridad, costo_real, nodo_actual, ruta)
+    # (prioridad f, costo g, nodo_actual, camino)
     agenda = [(0 + h[start], 0, start, [])]
     pasados = set()
 
@@ -91,9 +27,9 @@ def buscar_camino(start, end):
         if nodo in pasados:
             continue
         
-        # Validar si la estacion esta en la lista de bloqueadas
+        # Aplicación de la regla lógica
         if nodo in bloqueadas:
-            print(f"Alerta: Estacion {nodo} cerrada.")
+            print(f"--- Alerta: Estacion {nodo} cerrada por mantenimiento ---")
             continue
 
         path = path + [nodo]
@@ -111,18 +47,22 @@ def buscar_camino(start, end):
 
     return None, 0
 
-# --- Ejecucion ---
-print("--- BUSCADOR DE RUTAS ---")
-print("Estaciones: A, B, C, D, E, F")
 
-origen = input("Desde: ").upper()
-destino = input("Hasta: ").upper()
+print("--- SISTEMA INTELIGENTE DE RUTAS ---")
+print("Estaciones disponibles: A, B, C, D, E, F")
 
-resultado, tiempo = buscar_camino(origen, destino)
+origen = input("Ingrese estación inicial: ").upper()
+destino = input("Ingrese estación de destino: ").upper()
 
-if resultado:
-    print("\nMejor ruta encontrada:")
-    print(" -> ".join(resultado))
-    print(f"Tiempo total: {tiempo} min")
+# Validar que las estaciones existan para que no se cierre el programa
+if origen in conexiones and destino in conexiones:
+    resultado, tiempo = buscar_camino(origen, destino)
+
+    if resultado:
+        print("\nRUTA ÓPTIMA ENCONTRADA:")
+        print(" -> ".join(resultado))
+        print(f"Tiempo total estimado: {tiempo} minutos")
+    else:
+        print("\nNo se pudo encontrar una ruta despejada.")
 else:
-    print("No hay rutas.")
+    print("\nError: Una de las estaciones no existe en el sistema.")
